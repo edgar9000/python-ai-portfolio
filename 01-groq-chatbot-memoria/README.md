@@ -1,50 +1,158 @@
-Markdown
-# 🤖 Groq API CLI Chatbot with Memory
+# 🤖 Chatbot CLI con Memoria Conversacional (Groq API + Llama 3.1)
 
-An interactive Python CLI chatbot that leverages **Groq's** high-speed inference engine to run modern open-weights LLMs with real-time response speeds while maintaining session-based conversational memory.
-
----
-
-## 🚀 Key Features
-
-* **Ultra-Fast Inference:** Powered by Groq's LPU (Language Processing Unit) infrastructure.
-* **Conversational Memory:** Retains full dialogue context across multi-turn interactions during the active CLI session.
-* **Secure Credential Handling:** Loads environment variables securely using `python-dotenv` to keep API keys out of version control.
+Un chatbot interactivo por consola en Python que utiliza el motor de inferencia de ultra-alta velocidad de **Groq** y el modelo **Llama 3.1 8B Instant** de Meta, manteniendo memoria conversacional durante toda la sesión.
 
 ---
 
-## 🛠️ Prerequisites
+## 🇪🇸 Descripción en Español
 
-* **Python 3.10+** installed on your system.
-* An active **Groq Cloud** account and API key. Get one at [Groq Cloud Console](https://console.groq.com/).
+### 📌 Sobre el Proyecto
+Este proyecto demuestra cómo conectar el SDK oficial de **OpenAI** a la infraestructura de **Groq** redirigiendo el `base_url`. Esto permite aprovechar la velocidad extrema de las unidades LPU de Groq manteniendo la flexibilidad del ecosistema estándar de OpenAI.
+
+El script gestiona una conversación interactiva en consola (*CLI*) conservando el historial de mensajes (`messages list`), permitiendo que el modelo recuerde el contexto de turnos anteriores.
+
+### 🚀 Características Clave
+* **Inferencia Ultrarrápida:** Potenciado por las LPUs de Groq y el modelo `llama-3.1-8b-instant`.
+* **Memoria Conversacional:** Mantiene el contexto de la charla en memoria dinámicamente mediante una lista acumulativa de roles (`system`, `user`, `assistant`).
+* **Sostenibilidad y Estándar:** Usa la librería oficial `openai` adaptada a la API de Groq vía `base_url="https://api.groq.com/openai/v1"`.
+* **Seguridad de Credenciales:** Manejo explícito de variables de entorno mediante `python-dotenv` para proteger tu API Key.
 
 ---
 
-## 📦 Installation & Setup
+### 🛠️ Requisitos e Instalación
 
-### 1. Clone the repository & navigate to the project directory
+#### 1. Clonar el repositorio y navegar a la carpeta
 ```bash
-git clone [https://github.com/tu-usuario/python-ai-portfolio.git](https://github.com/tu-usuario/python-ai-portfolio.git)
 cd python-ai-portfolio/01-groq-chatbot-memoria
-2. Install dependencies
-Install the required Python packages using pip:
+```
 
-Bash
-pip install groq python-dotenv
-3. Environment Variable Configuration (.env)
-To authenticate with the Groq API:
+#### 2. Instalar dependencias
+Instala las librerías necesarias ejecutando:
+```bash
+pip install openai python-dotenv
+```
 
-Create a .env file inside the 01-groq-chatbot-memoria folder.
+#### 3. Configurar la API Key (`.env`)
+Obtén una clave gratuita en [Groq Cloud Console](https://console.groq.com/). Luego, crea un archivo `.env` en la raíz de esta carpeta con el siguiente contenido:
 
-Add your Groq API key:
+```env
+GROQ_API_KEY=tu_api_key_aqui
+```
 
-Fragmento de código
+---
+
+### 🏃‍♂️ Guía de Uso
+
+Ejecuta el script principal desde tu terminal:
+
+```bash
+python main.py
+```
+
+1. Escribe tu consulta o mensaje y presiona **Enter**.
+2. La IA responderá manteniendo el contexto de lo que hablaste anteriormente.
+3. Para finalizar la sesión, escribe **`salir`** y presiona **Enter**.
+
+---
+
+### 🔍 Explicación Técnica del Código
+
+1. **Carga y Validación de Entorno:**
+   ```python
+   load_dotenv()
+   api_key = os.getenv("GROQ_API_KEY")
+   ```
+   Garantiza que la API Key esté presente antes de intentar inicializar el cliente de la API.
+
+2. **Redirección del SDK de OpenAI a Groq:**
+   ```python
+   client = OpenAI(
+       base_url="https://api.groq.com/openai/v1",
+       api_key=api_key
+   )
+   ```
+   Redirige las llamadas del cliente estándar de OpenAI hacia los servidores de Groq.
+
+3. **Estructura de Memoria Conversacional:**
+   ```python
+   messages = [{"role": "system", "content": "Eres un asistente de chat con memoria."}]
+   ```
+   En cada interacción del bucle `while True`:
+   * Se agrega la entrada del usuario: `messages.append({"role": "user", "content": user_input})`.
+   * Se envía todo el historial acumulado al modelo `llama-3.1-8b-instant`.
+   * Se añade la respuesta de la IA al historial: `messages.append({"role": "assistant", "content": ai_response})`.
+
+---
+
+<br>
+
+# 🇬🇧 Groq API CLI Chatbot with Memory (Llama 3.1)
+
+An interactive Python command-line chatbot leveraging **Groq's** high-speed inference engine and Meta's **Llama 3.1 8B Instant** model, featuring full session-based conversational memory.
+
+---
+
+## 🇬🇧 English Description
+
+### 📌 Project Overview
+This project demonstrates how to connect the official **OpenAI** Python SDK to **Groq's** infrastructure by overriding the `base_url`. This approach combines Groq's LPU-powered speed with the industry-standard OpenAI API interface.
+
+The script runs an interactive command-line interface (CLI) that maintains full dialogue context (`messages list`) across multi-turn interactions.
+
+### 🚀 Key Features
+* **Ultra-Fast Inference:** Powered by Groq LPUs running `llama-3.1-8b-instant`.
+* **Conversational Memory:** Retains multi-turn dialogue context by appending messages (`system`, `user`, `assistant`) dynamically.
+* **OpenAI SDK Compatibility:** Uses the standard `openai` library redirected via `base_url="https://api.groq.com/openai/v1"`.
+* **Secure Credential Management:** Utilizes `python-dotenv` for loading API keys securely outside of version control.
+
+---
+
+### 🛠️ Prerequisites & Installation
+
+#### 1. Navigate to the project directory
+```bash
+cd python-ai-portfolio/01-groq-chatbot-memoria
+```
+
+#### 2. Install Dependencies
+Install the required packages using `pip`:
+```bash
+pip install openai python-dotenv
+```
+
+#### 3. Environment Setup (`.env`)
+Obtain an API key from [Groq Cloud Console](https://console.groq.com/). Create a `.env` file in the project folder with:
+
+```env
 GROQ_API_KEY=your_groq_api_key_here
-⚠️ Security Notice: The .env file contains sensitive credentials and is ignored by Git via .gitignore. Never commit your actual API keys to a public repository.
+```
 
-🏃‍♂️ Usage
-Run the main script from your terminal:
+---
 
-Bash
-python "Chatbot CLI con Memoria (Groq API).py"
-Type your prompt and press Enter. To exit the chat session, type salir.
+### 🏃‍♂️ Usage
+
+Run the chatbot script from your terminal:
+
+```bash
+python main.py
+```
+
+1. Type your prompt and press **Enter**.
+2. The AI will respond while retaining previous conversation details.
+3. Type **`salir`** to end the session.
+
+---
+
+### 🔍 Code Architecture & Walkthrough
+
+1. **Environment Loading & Validation:**
+   Uses `python-dotenv` to fetch `GROQ_API_KEY` securely from `.env` before client initialization.
+
+2. **OpenAI Client Re-routing:**
+   By configuring `base_url="https://api.groq.com/openai/v1"`, the `OpenAI()` client points directly to Groq's API endpoints.
+
+3. **Memory Append Loop:**
+   Maintains state across iterations by maintaining a `messages` array:
+   * Appends user input with `role: "user"`.
+   * Sends full conversation array to `client.chat.completions.create()`.
+   * Appends assistant output with `role: "assistant"` for context preservation.
