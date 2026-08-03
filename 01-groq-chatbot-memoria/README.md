@@ -34,7 +34,7 @@ pip install groq python-dotenv
 3. Environment Variable Configuration (.env)
 To authenticate with the Groq API:
 
-Create a .env file inside the 01-groq-chatbot-memoria folder (or copy .env.example).
+Create a .env file inside the 01-groq-chatbot-memoria folder.
 
 Add your Groq API key:
 
