@@ -117,33 +117,6 @@ Tu pregunta sobre el GP-200: ¿Cómo configuro el pedal de expresión?
 Para configurar el pedal de expresión: [...]
 ```
 
-### ⚠️ Nota técnica sobre `ingest.py`
-
-Tal como está el archivo, el cuerpo de `indexar_manual()` solo contiene la validación de que el PDF exista — el resto de la lógica (cargar el PDF, hacer chunking, generar embeddings y guardarlos) está sin indentar, por lo que en realidad se ejecuta a nivel de módulo apenas se importa el archivo, no cuando llamas a la función. Hoy "funciona" porque ejecutas el script directamente, pero si algún día importas `indexar_manual` desde otro archivo (como haces con `consultar_manual` en `app.py`), no se comportará como esperas. Fix sugerido:
-
-```python
-def indexar_manual():
-    if not os.path.exists(PDF_PATH):
-        raise FileNotFoundError(f"No se encontró el archivo PDF en la ruta: {PDF_PATH}")
-
-    print("Cargando documento PDF...")
-    loader = PyPDFLoader(PDF_PATH)
-    documentos = loader.load()
-
-    print("Aplicando chunking...")
-    splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=150, separators=["\n\n", "\n", " ", ""])
-    chunks = splitter.split_documents(documentos)
-    print(f"Creados {len(chunks)} fragmentos.")
-
-    print("Generando embeddings locales...")
-    embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
-
-    print("Guardando en ChromaDB...")
-    Chroma.from_documents(documents=chunks, embedding=embeddings, persist_directory=CHROMA_PATH)
-    print("¡Indexación completada con éxito!")
-```
-(todo el bloque queda indentado dentro de la función)
-
 ### Próximos pasos posibles
 
 - Exponer `consultar_manual()` como endpoint con FastAPI en vez de solo CLI
@@ -257,10 +230,6 @@ Your question about the GP-200: How do I configure the expression pedal?
 ■ Answer:
 To configure the expression pedal: [...]
 ```
-
-### ⚠️ Technical note on `ingest.py`
-
-As currently written, the body of `indexar_manual()` only contains the file-existence check — the rest of the logic (loading the PDF, chunking, generating embeddings, saving to Chroma) is unindented, so it actually runs at module level as soon as the file is imported, rather than when the function is called. It "works" today because you run the script directly, but if you ever import `indexar_manual` from another file (the way `app.py` imports `consultar_manual`), it won't behave as expected. Suggested fix: indent that whole block inside the function (see the corrected version in the Spanish section above — same fix applies).
 
 ### Possible next steps
 
