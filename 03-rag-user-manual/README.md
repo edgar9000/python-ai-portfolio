@@ -2,10 +2,11 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?logo=langchain&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-vector--store-orange)
 ![Groq](https://img.shields.io/badge/LLM-Groq%20Llama%203.3%2070B-F55036)
 
-Un asistente conversacional que responde preguntas sobre el manual del procesador de efectos **Valeton GP-200**, usando una arquitectura RAG (Retrieval-Augmented Generation) 100% local en la parte de embeddings, con generación de respuestas vía la API de Groq.
+Un asistente conversacional que responde preguntas sobre el manual del procesador de efectos **Valeton GP-200**, usando una arquitectura RAG (Retrieval-Augmented Generation) 100% local en la parte de embeddings, expuesta como API con FastAPI, con generación de respuestas vía la API de Groq.
 
 **Language / Idioma:** [🇪🇸 Español](#-español) · [🇬🇧 English](#-english)
 
@@ -15,7 +16,7 @@ Un asistente conversacional que responde preguntas sobre el manual del procesado
 
 ### Qué hace este proyecto
 
-El sistema lee el manual del GP-200 en PDF, lo divide en fragmentos, genera representaciones vectoriales (embeddings) de cada fragmento y las guarda en una base de datos vectorial local (ChromaDB). Cuando haces una pregunta, el sistema busca los fragmentos más relevantes del manual y se los pasa a un modelo de lenguaje (Llama 3.3 70B vía Groq) para que genere una respuesta basada únicamente en ese contexto real — no en lo que el modelo "cree" saber sobre pedales de efectos en general.
+El sistema lee el manual del GP-200 en PDF, lo divide en fragmentos, genera representaciones vectoriales (embeddings) de cada fragmento y las guarda en una base de datos vectorial local (ChromaDB). Esa lógica de búsqueda y generación de respuestas se expone como una API REST con FastAPI. Cuando haces una pregunta desde el cliente de terminal, este le hace un request HTTP a la API, que busca los fragmentos más relevantes del manual y se los pasa a un modelo de lenguaje (Llama 3.3 70B vía Groq) para que genere una respuesta basada únicamente en ese contexto real — no en lo que el modelo "cree" saber sobre pedales de efectos en general.
 
 ### Arquitectura
 
@@ -31,13 +32,16 @@ manual_gp200.pdf
       │              ▼
       └────────►  ChromaDB (./chroma_db)
                        │
-                       ▼  (similarity_search, k=5)
+                       ▼  (similarity_search, k=n_resultados)
      app.py  ◄─────────┘
       │
       ▼
-  Groq API (Llama 3.3 70B) ──► respuesta final
+  Groq API (Llama 3.3 70B) ──► respuesta
       │
       ▼
+   api.py (FastAPI · POST /consultar_manual)
+      │
+      ▼  HTTP request
 cliente_rag.py (chat en terminal)
 ```
 
@@ -51,7 +55,8 @@ proyecto-rag-gp200/
 ├── manual_gp200.pdf       # el manual (agrégalo tú, no viene incluido)
 ├── ingest.py              # Paso 1: indexa el PDF en ChromaDB
 ├── app.py                 # Paso 2: lógica RAG (retrieval + generación)
-├── cliente_rag.py         # Paso 3: chat interactivo en terminal
+├── api.py                 # Paso 3: expone la lógica RAG como API (FastAPI)
+├── cliente_rag.py         # Paso 4: chat en terminal, consume la API
 └── chroma_db/             # se genera automáticamente al correr ingest.py
 ```
 
@@ -59,12 +64,14 @@ proyecto-rag-gp200/
 
 | Componente | Tecnología |
 |---|---|
+| API | FastAPI + Uvicorn |
 | Orquestación | LangChain (`langchain-community`, `langchain-core`) |
 | Embeddings | HuggingFace `paraphrase-multilingual-MiniLM-L12-v2` (local, gratis, corre en tu CPU) |
 | Base de datos vectorial | ChromaDB (persistente, local) |
 | LLM de generación | Groq — `llama-3.3-70b-versatile` |
 | Carga de PDF | `PyPDFLoader` |
 | Chunking | `RecursiveCharacterTextSplitter` |
+| Cliente | `requests` (CLI en terminal) |
 
 ### Requisitos previos
 
@@ -94,34 +101,31 @@ GROQ_API_KEY=tu_clave_aqui
 
 ### Cómo usarlo
 
+⚠️ **Importante:** `cliente_rag.py` habla por HTTP con `api.py`, así que primero hay que levantar el servicio de la API y dejarlo corriendo antes de usar el cliente.
+
 ```bash
 # Paso 1: indexar el manual (solo la primera vez, o si cambias el PDF)
 python ingest.py
 
-# Paso 2: chatear con el manual
+# Paso 2: levantar la API (déjala corriendo en esta terminal)
+python api.py
+
+# Paso 3: en OTRA terminal (con el venv activado), correr el cliente de chat
 python cliente_rag.py
 ```
 
 La primera vez que corras `ingest.py`, HuggingFace descargará el modelo de embeddings (~470 MB) — es un proceso único, no vuelve a pasar en las siguientes corridas.
 
+Mientras `api.py` esté corriendo, también puedes probar el endpoint directamente desde el navegador en `http://127.0.0.1:8000/docs` (documentación interactiva de FastAPI).
+
 ### Ejemplo de uso
 
 ```
-■ ASISTENTE VIRTUAL VALETON GP-200 (RAG Local + Groq)
-Escribe 'salir' para terminar la consulta.
+Ingrese una pregunta sobre el manual del Valeton GP-200 ('salir' o 'exit' para terminar): ¿Cómo configuro el pedal de expresión?
 
-Tu pregunta sobre el GP-200: ¿Cómo configuro el pedal de expresión?
-■ Buscando en el manual...
-
-■ Respuesta:
+Respuesta del RAG:
 Para configurar el pedal de expresión: [...]
 ```
-
-### Próximos pasos posibles
-
-- Exponer `consultar_manual()` como endpoint con FastAPI en vez de solo CLI
-- Agregar de qué página del manual viene cada respuesta (citas de fuente)
-- Dockerizar el proyecto y agregar tests con `pytest`
 
 ---
 
@@ -129,7 +133,7 @@ Para configurar el pedal de expresión: [...]
 
 ### What this project does
 
-The system reads the GP-200 manual PDF, splits it into chunks, generates vector embeddings for each chunk, and stores them in a local vector database (ChromaDB). When you ask a question, the system retrieves the most relevant chunks from the manual and passes them to a language model (Llama 3.3 70B via Groq), which generates an answer grounded only in that real context — not in whatever the model "assumes" about effects pedals in general.
+The system reads the GP-200 manual PDF, splits it into chunks, generates vector embeddings for each chunk, and stores them in a local vector database (ChromaDB). That search-and-generate logic is exposed as a REST API with FastAPI. When you ask a question from the terminal client, it sends an HTTP request to the API, which retrieves the most relevant chunks from the manual and passes them to a language model (Llama 3.3 70B via Groq), which generates an answer grounded only in that real context — not in whatever the model "assumes" about effects pedals in general.
 
 ### Architecture
 
@@ -145,13 +149,16 @@ manual_gp200.pdf
       │              ▼
       └────────►  ChromaDB (./chroma_db)
                        │
-                       ▼  (similarity_search, k=5)
+                       ▼  (similarity_search, k=n_resultados)
      app.py  ◄─────────┘
       │
       ▼
-  Groq API (Llama 3.3 70B) ──► final answer
+  Groq API (Llama 3.3 70B) ──► answer
       │
       ▼
+   api.py (FastAPI · POST /consultar_manual)
+      │
+      ▼  HTTP request
 cliente_rag.py (terminal chat)
 ```
 
@@ -165,7 +172,8 @@ proyecto-rag-gp200/
 ├── manual_gp200.pdf       # the manual (add it yourself, not included)
 ├── ingest.py              # Step 1: indexes the PDF into ChromaDB
 ├── app.py                 # Step 2: RAG logic (retrieval + generation)
-├── cliente_rag.py         # Step 3: interactive terminal chat
+├── api.py                 # Step 3: exposes the RAG logic as an API (FastAPI)
+├── cliente_rag.py         # Step 4: terminal chat, consumes the API
 └── chroma_db/             # auto-generated when you run ingest.py
 ```
 
@@ -173,12 +181,14 @@ proyecto-rag-gp200/
 
 | Component | Technology |
 |---|---|
+| API | FastAPI + Uvicorn |
 | Orchestration | LangChain (`langchain-community`, `langchain-core`) |
 | Embeddings | HuggingFace `paraphrase-multilingual-MiniLM-L12-v2` (local, free, runs on your CPU) |
 | Vector database | ChromaDB (persistent, local) |
 | Generation LLM | Groq — `llama-3.3-70b-versatile` |
 | PDF loading | `PyPDFLoader` |
 | Chunking | `RecursiveCharacterTextSplitter` |
+| Client | `requests` (terminal CLI) |
 
 ### Prerequisites
 
@@ -208,34 +218,31 @@ GROQ_API_KEY=your_key_here
 
 ### Usage
 
+⚠️ **Important:** `cliente_rag.py` talks to `api.py` over HTTP, so you need to start the API service first and leave it running before using the client.
+
 ```bash
 # Step 1: index the manual (only the first time, or if the PDF changes)
 python ingest.py
 
-# Step 2: chat with the manual
+# Step 2: start the API (leave it running in this terminal)
+python api.py
+
+# Step 3: in ANOTHER terminal (with the venv activated), run the chat client
 python cliente_rag.py
 ```
 
 The first time you run `ingest.py`, HuggingFace will download the embeddings model (~470 MB) — this only happens once.
 
+While `api.py` is running, you can also try the endpoint directly from your browser at `http://127.0.0.1:8000/docs` (FastAPI's interactive docs).
+
 ### Example
 
 ```
-■ VALETON GP-200 VIRTUAL ASSISTANT (Local RAG + Groq)
-Type 'salir' to exit.
+Ingrese una pregunta sobre el manual del Valeton GP-200 ('salir' o 'exit' para terminar): How do I configure the expression pedal?
 
-Your question about the GP-200: How do I configure the expression pedal?
-■ Searching the manual...
-
-■ Answer:
+Respuesta del RAG:
 To configure the expression pedal: [...]
 ```
-
-### Possible next steps
-
-- Expose `consultar_manual()` as a FastAPI endpoint instead of CLI-only
-- Add source citations (which manual page each answer came from)
-- Dockerize the project and add `pytest` tests
 
 ---
 

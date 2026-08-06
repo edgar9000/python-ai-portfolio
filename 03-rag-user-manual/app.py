@@ -12,12 +12,12 @@ BASEDIR = os.path.dirname(os.path.abspath(__file__))  # Directorio base del scri
 PDF_PATH = os.path.join(BASEDIR, "manual_gp200.pdf")  # Ruta al archivo PDF
 CHROMA_PATH = os.path.join(BASEDIR,"./chroma_db")
 
-def consultar_manual(pregunta: str):
+def consultar_manual(pregunta: str, n_resultados: int = 5)-> str:
     embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
     vectorstore = Chroma(persist_directory=CHROMA_PATH, embedding_function=embeddings) 
 
     # RETRIEVAL MANUAL: Busca los 3 fragmentos más parecidos en ChromaDB
-    docs = vectorstore.similarity_search(pregunta, k=5)
+    docs = vectorstore.similarity_search(pregunta, k=n_resultados)
 
     if not docs:
         return "No se encontraron fragmentos relevantes en la base de datos."
@@ -52,10 +52,6 @@ def consultar_manual(pregunta: str):
 
     respuesta = llm.invoke(mensajes)
     return respuesta.content
-    
-"""
-if __name__ == "__main__": 
-    pregunta = "¿Cómo configuro el pedal de expresión?" 
-    print(f"Pregunta: {pregunta}\n") 
-    print("Respuesta del RAG:\n", consultar_manual(pregunta))
-"""
+
+if __name__ == "__main__":
+    print("Prueba de consola:", consultar_manual("¿Qué chorus tengo?", 3))

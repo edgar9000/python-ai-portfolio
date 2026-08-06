@@ -1,24 +1,19 @@
-from app import consultar_manual 
+import requests
 
-def main(): 
-    print("=" * 60) 
-    print("■ ASISTENTE VIRTUAL VALETON GP-200 (RAG Local + Groq)") 
-    print("Escribe 'salir' para terminar la consulta.") 
-    print("=" * 60 + "\n") 
-    while True: 
-        pregunta = input("\nTu pregunta sobre el GP-200: ") 
-        if pregunta.lower() in ["salir", "exit"]:
-            print("¡Hasta luego!") 
-            break 
-        if not pregunta.strip(): 
-            print("Por favor, ingresa una pregunta válida.")
-            continue 
-        print("■ Buscando en el manual...")
-        try: 
-            respuesta = consultar_manual(pregunta) 
-            print(f"\n■ Respuesta:\n{respuesta}") 
-        except Exception as e: 
-            print(f"■ Error: {e}") 
+# URL donde está escuchando tu FastAPI
+URL = "http://127.0.0.1:8000/consultar_manual"
 
-if __name__ == "__main__": 
-    main()
+while True:
+    input_text = input("Ingrese una pregunta sobre el manual del Valeton GP-200 ('salir' o 'exit' para terminar): ")
+    if input_text.lower() in ("salir", "exit"):
+        print("Saliendo del programa.")
+        break
+    try:
+        response = requests.post(URL, json={"pregunta": input_text, "n_resultados": 5})
+        if response.status_code == 200:
+            result = response.json()
+            print(f"\nRespuesta del RAG:\n{result['respuesta']}\n")
+        else:
+            print(f"  ❌ Error en la solicitud: {response.status_code} - {response.text}\n") 
+    except Exception as e:
+        print(f"  ❌ No se pudo conectar con el servidor: {e}\n")
